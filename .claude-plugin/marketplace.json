@@ -1,0 +1,11 @@
+{
+  "name": "aegis",
+  "owner": { "name": "Giacomo Ravara", "url": "https://github.com/giacomoravara" },
+  "plugins": [
+    {
+      "name": "aegis",
+      "source": ".",
+      "description": "Autonomous security-testing skill: recon, plan, test, validate PoCs in a Docker sandbox, report."
+    }
+  ]
+}

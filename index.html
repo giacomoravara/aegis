@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>aegis · autonomous security testing for coding agents</title>
+<meta name="description" content="aegis is an autonomous security-testing skill for Claude Code and Codex. It recons a target, builds and validates real exploits in a Docker sandbox, and reports only confirmed findings. One SKILL.md, no model API key." />
+<meta property="og:title" content="aegis" />
+<meta property="og:description" content="Turn your coding agent into a penetration tester. Autonomous security testing as a portable skill for Claude Code and Codex." />
+<meta name="theme-color" content="#0b0d10" />
+<link rel="icon" type="image/svg+xml" href="assets/avatar.svg" />
+<meta property="og:image" content="https://giacomoravara.github.io/aegis/assets/avatar.png" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<style>
+  :root{
+    --bg:#0b0d10; --bg-2:#0e1116; --panel:#12161c; --panel-2:#161b22;
+    --line:#1f262f; --line-2:#2a323d;
+    --ink:#e8edf3; --ink-2:#aab4c0; --mut:#79838f;
+    --accent:#4ee39a; --accent-dim:#1c3a2c; --accent-ink:#062013;
+    --r:10px; --mono:ui-monospace,SFMono-Regular,"SF Mono","Cascadia Code",Consolas,monospace;
+    --sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.65 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 24px}
+  /* responsive safety: let scrollable children shrink instead of blowing out the grid */
+  .hero-grid>*,.loop>*,.bento>*,.cols>*,.run-grid>*,.term,.cmd code{min-width:0}
+  .mono{font-family:var(--mono)}
+  .accent{color:var(--accent)}
+
+  /* nav */
+  header.nav{position:sticky;top:0;z-index:50;height:64px;display:flex;align-items:center;
+    background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line)}
+  .nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:680;letter-spacing:-.01em}
+  .brand svg{display:block}
+  .nav nav{display:flex;align-items:center;gap:26px}
+  .nav nav a{color:var(--ink-2);font-size:14.5px}
+  .nav nav a:hover{color:var(--ink)}
+  .nav .pill{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:999px;
+    background:var(--accent);color:var(--accent-ink);font-weight:650;font-size:14px}
+  .nav .pill:hover{filter:brightness(1.06)}
+  @media (max-width:680px){.nav nav .lnk{display:none}}
+
+  /* hero */
+  .hero{padding:74px 0 64px}
+  @media (min-width:900px){.hero{min-height:calc(100dvh - 64px);display:flex;align-items:center;padding:48px 0}}
+  .hero-grid{display:grid;grid-template-columns:1fr;gap:40px;align-items:center;width:100%}
+  @media (min-width:900px){.hero-grid{grid-template-columns:1.02fr 1.08fr;gap:56px}}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+  h1{font-size:clamp(38px,6.2vw,62px);line-height:1.02;letter-spacing:-.035em;margin:16px 0 0;font-weight:760}
+  .lede{margin:20px 0 0;color:var(--ink-2);font-size:clamp(16px,2.2vw,19px);max-width:34ch}
+  .cmd{margin-top:30px;display:flex;align-items:stretch;gap:0;max-width:430px;
+    border:1px solid var(--line-2);border-radius:var(--r);background:var(--panel);overflow:hidden}
+  .cmd code{font-family:var(--mono);font-size:13.5px;padding:13px 14px;color:var(--ink);white-space:nowrap;
+    overflow:auto;flex:1}
+  .cmd code b{color:var(--accent);font-weight:600}
+  .cmd button{border:0;border-left:1px solid var(--line-2);background:var(--panel-2);color:var(--ink-2);
+    font:600 12.5px/1 var(--sans);padding:0 16px;cursor:pointer}
+  .cmd button:hover{color:var(--ink);background:var(--line)}
+  .cmd button:active{transform:translateY(1px)}
+  .sub-cta{margin-top:14px;display:flex;gap:18px;align-items:center;font-size:14px;color:var(--mut)}
+  .sub-cta a{color:var(--ink-2);border-bottom:1px solid var(--line-2);padding-bottom:1px}
+  .sub-cta a:hover{color:var(--ink);border-color:var(--accent)}
+
+  /* terminal */
+  .term{border:1px solid var(--line-2);border-radius:12px;background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    box-shadow:0 24px 70px rgba(0,0,0,.45);overflow:hidden}
+  .term .bar{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--bg-2)}
+  .term .bar i{width:11px;height:11px;border-radius:50%;background:var(--line-2);display:block}
+  .term .bar span{margin-left:8px;font-family:var(--mono);font-size:12px;color:var(--mut)}
+  .term pre{margin:0;padding:18px 18px 20px;font-family:var(--mono);font-size:13px;line-height:1.7;
+    color:var(--ink-2);overflow:auto}
+  .term .p{color:var(--accent)}
+  .term .u{color:var(--ink)}
+  .term .ok{color:var(--accent)}
+  .term .dim{color:var(--mut)}
+  .term .crit{color:#ff7a7a}
+
+  /* sections */
+  section{padding:84px 0}
+  .sec-head{max-width:60ch}
+  .sec-head h2{font-size:clamp(26px,4vw,38px);letter-spacing:-.03em;line-height:1.08;margin:0;font-weight:730}
+  .sec-head p{color:var(--ink-2);margin:14px 0 0;font-size:17px}
+
+  /* loop */
+  .loop{margin-top:44px;display:grid;grid-template-columns:repeat(6,1fr);gap:0;border-top:1px solid var(--line)}
+  @media (max-width:860px){.loop{grid-template-columns:repeat(2,1fr)}}
+  .step{padding:22px 20px 24px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+  .step:nth-child(6n){border-right:0}
+  @media (max-width:860px){.step:nth-child(2n){border-right:0}.step{border-right:1px solid var(--line)}}
+  .step .n{font-family:var(--mono);font-size:12px;color:var(--accent)}
+  .step h3{margin:12px 0 6px;font-size:16px;font-weight:640;letter-spacing:-.01em}
+  .step p{margin:0;font-size:13.5px;color:var(--mut);line-height:1.55}
+
+  /* bento */
+  .bento{margin-top:44px;display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px 24px 26px}
+  .card h3{margin:0 0 8px;font-size:17px;font-weight:650;letter-spacing:-.01em}
+  .card p{margin:0;color:var(--ink-2);font-size:14.5px;line-height:1.6}
+  .c-wide{grid-column:span 3}
+  .c-half{grid-column:span 3}
+  .c-third{grid-column:span 2}
+  @media (max-width:860px){.c-wide,.c-half,.c-third{grid-column:span 6}}
+  .card.feature{background:radial-gradient(120% 140% at 0% 0%,rgba(78,227,154,.06),transparent 55%),var(--panel)}
+  .tags{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+  .tag{font-family:var(--mono);font-size:12px;color:var(--ink-2);border:1px solid var(--line-2);
+    border-radius:7px;padding:5px 9px;background:var(--bg-2)}
+  .tag.on{color:var(--accent);border-color:var(--accent-dim)}
+  .classlist{margin:14px 0 0;padding:0;list-style:none;columns:2;column-gap:24px}
+  .classlist li{font-size:13.5px;color:var(--ink-2);padding:4px 0;break-inside:avoid}
+  .classlist li::before{content:"+";color:var(--accent);font-family:var(--mono);margin-right:8px}
+
+  /* run */
+  .run-grid{margin-top:40px;display:grid;grid-template-columns:1fr;gap:18px}
+  @media (min-width:900px){.run-grid{grid-template-columns:1fr}}
+
+  /* install */
+  .cols{margin-top:40px;display:grid;grid-template-columns:1fr;gap:18px}
+  @media (min-width:760px){.cols{grid-template-columns:1fr 1fr}}
+  .col{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px}
+  .col h3{margin:0 0 4px;font-size:15px;letter-spacing:-.01em}
+  .col .kep{font-family:var(--mono);font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.14em}
+  .col pre{margin:16px 0 0;background:var(--bg-2);border:1px solid var(--line);border-radius:9px;
+    padding:14px;font-family:var(--mono);font-size:12.8px;line-height:1.7;color:var(--ink-2);overflow:auto}
+  .col pre b{color:var(--accent);font-weight:600}
+
+  /* safety */
+  .safety{display:flex;gap:18px;align-items:flex-start;background:var(--panel);
+    border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:12px;padding:24px 26px;margin-top:40px}
+  .safety h3{margin:0 0 8px;font-size:17px;letter-spacing:-.01em}
+  .safety p{margin:0;color:var(--ink-2);font-size:14.5px;line-height:1.6;max-width:75ch}
+
+  footer{border-top:1px solid var(--line);padding:40px 0 64px;color:var(--mut);font-size:14px}
+  footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+  footer a{color:var(--ink-2)}
+  footer a:hover{color:var(--ink)}
+
+  /* reveal */
+  .rv{opacity:0;transform:translateY(16px);transition:opacity .6s cubic-bezier(.16,1,.3,1),transform .6s cubic-bezier(.16,1,.3,1)}
+  .rv.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
+
+  /* headline code-scramble */
+  .scram{white-space:normal}
+  .scram.on{color:var(--accent)}
+  .scram .dud{color:var(--accent);opacity:.8;font-family:var(--mono)}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="aegis home">
+      <svg width="22" height="24" viewBox="0 0 22 24" fill="none" aria-hidden="true">
+        <path d="M11 1.5 20 4.6v6.2c0 5.4-3.7 9.7-9 11.7-5.3-2-9-6.3-9-11.7V4.6L11 1.5Z"
+              stroke="#4ee39a" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M7.2 11.6 10 14.4l5-5.2" stroke="#4ee39a" stroke-width="1.6"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      aegis
+    </a>
+    <nav>
+      <a class="lnk" href="#how">How it works</a>
+      <a class="lnk" href="#features">Features</a>
+      <a class="lnk" href="#install">Install</a>
+      <a class="pill" href="https://github.com/giacomoravara/aegis">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow rv">Agent skill · Claude Code, Cursor, Codex, Gemini and more</div>
+          <h1 class="rv">Turn your coding agent into a <span id="scram" class="scram" data-final="penetration tester">penetration tester</span></h1>
+          <p class="lede rv">aegis is an autonomous security-testing skill for Claude Code and Codex. It
+            recons, exploits, validates in a sandbox, and reports.</p>
+
+          <div class="cmd rv">
+            <code id="cmd"><b>npx</b> skills add giacomoravara/aegis</code>
+            <button id="copy" type="button" aria-label="Copy install command">Copy</button>
+          </div>
+          <div class="sub-cta rv">
+            <a href="#install">Manual install</a>
+            <a href="https://github.com/giacomoravara/aegis">Read the source</a>
+          </div>
+        </div>
+
+        <div class="term rv" aria-hidden="false">
+          <div class="bar"><i></i><i></i><i></i><span>aegis run</span></div>
+<pre><span class="p">$</span> <span class="u">npx skills add giacomoravara/aegis</span>
+<span class="ok">✓</span> installed aegis <span class="dim">→ ~/.claude/skills/aegis</span>
+
+<span class="p">$</span> <span class="u">claude</span>
+<span class="p">&gt;</span> <span class="u">pentest ./service  <span class="dim">(I own it, scope localhost:3000)</span></span>
+
+[aegis] authorize  <span class="ok">ok</span>
+[aegis] recon      <span class="dim">12 routes, 3 services, stack mapped</span>
+[aegis] plan       <span class="dim">9 vuln classes queued</span>
+[aegis] validate   <span class="dim">building PoCs in docker sandbox</span>
+[aegis] report     <span class="crit">2 critical</span>, 2 high <span class="dim">→ aegis_runs/</span></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <h2>A loop that thinks, then proves it.</h2>
+        <p>aegis works the way a human tester does: map the surface, plan attacks scoped to it, and
+          confirm each one with a real exploit before it counts.</p>
+      </div>
+      <div class="loop">
+        <div class="step rv"><div class="n">01</div><h3>Authorize</h3><p>Confirms ownership, scope, and rules of engagement. Refuses unauthorized targets.</p></div>
+        <div class="step rv"><div class="n">02</div><h3>Recon</h3><p>Maps stack, routes, dependencies, and the auth model into an attack surface.</p></div>
+        <div class="step rv"><div class="n">03</div><h3>Plan</h3><p>Builds a vuln-class checklist scoped to the surface and tailored to the stack.</p></div>
+        <div class="step rv"><div class="n">04</div><h3>Test</h3><p>Probes each class with static evidence and dynamic checks, in parallel.</p></div>
+        <div class="step rv"><div class="n">05</div><h3>Validate</h3><p>Builds a minimal PoC and runs it in a Docker sandbox to confirm impact.</p></div>
+        <div class="step rv"><div class="n">06</div><h3>Report</h3><p>Writes findings, repro steps, and remediation. Unproven leads stay flagged.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" style="background:var(--bg-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <h2>Built to find real bugs, not noise.</h2>
+        <p>Broad coverage, sandbox-validated exploits, and the workflow plumbing a security pass needs.</p>
+      </div>
+      <div class="bento">
+        <div class="card feature c-wide rv">
+          <h3>Coverage across the surface</h3>
+          <p>The classes a thorough pass should hit, located in code and confirmed at runtime.</p>
+          <ul class="classlist">
+            <li>IDOR &amp; access control</li>
+            <li>SQL / NoSQL / command injection</li>
+            <li>SSRF, XXE, deserialization</li>
+            <li>XSS, CSRF, prototype pollution</li>
+            <li>JWT &amp; session flaws</li>
+            <li>Business logic &amp; race conditions</li>
+            <li>Secrets &amp; misconfig</li>
+            <li>Vulnerable dependencies</li>
+          </ul>
+        </div>
+        <div class="card c-half rv">
+          <h3>Proof, not guesses</h3>
+          <p>Every finding is backed by a minimal exploit run in an isolated Docker sandbox, never against
+            production. Leads it cannot reproduce are reported as suspected, never claimed as exploited.</p>
+        </div>
+        <div class="card c-third rv">
+          <h3>Any target</h3>
+          <p>Local codebase, a git repo, or a running web app. Multi-target and authenticated runs.</p>
+        </div>
+        <div class="card c-third rv">
+          <h3>Scan modes</h3>
+          <div class="tags">
+            <span class="tag on">full</span>
+            <span class="tag">quick</span>
+            <span class="tag">diff</span>
+          </div>
+          <p style="margin-top:14px">Run the whole surface, a fast PR pass, or only the code that changed.</p>
+        </div>
+        <div class="card c-third rv">
+          <h3>Autofix &amp; CI</h3>
+          <p>Generate remediation patches on request. Run headless in CI with a non-zero exit on findings.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="run">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <h2>What a run leaves behind.</h2>
+        <p>A self-contained report under <span class="mono accent">aegis_runs/</span>: a readable writeup, a
+          machine-readable JSON for automation, the recon map, PoCs, and captured evidence.</p>
+      </div>
+      <div class="run-grid">
+        <div class="term rv">
+          <div class="bar"><i></i><i></i><i></i><span>aegis_runs/&lt;run&gt;/findings.md</span></div>
+<pre><span class="dim"># 11 findings · 2 critical · 2 high · 3 medium · 4 low</span>
+
+<span class="crit">CRITICAL</span>  service exposed without authentication       <span class="dim">CWE-306</span>
+          docker-compose.prod.yml:223
+          <span class="dim">api key middleware skipped when key is unset</span>
+          fix: require the key, bind to the internal network
+
+<span class="crit">CRITICAL</span>  live access token committed to git history    <span class="dim">CWE-798</span>
+          token.txt
+          <span class="dim">refresh token enables long-lived impersonation</span>
+          fix: rotate the session, purge history, gitignore
+
+<span class="accent">HIGH</span>      default internal service key in example env   <span class="dim">CWE-1188</span>
+          .env.example
+          <span class="dim">unchanged default grants cross-tenant access</span>
+          fix: generate per-environment, fail startup on default</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install" style="background:var(--bg-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <h2>Install in one line.</h2>
+        <p>The skill is a single <span class="mono">SKILL.md</span> with standard frontmatter, so it loads in
+          any agent that speaks the open Agent Skills format. The skills CLI covers 70+ of them.</p>
+      </div>
+      <div class="cols">
+        <div class="col rv">
+          <div class="kep">recommended</div>
+          <h3>Any agent, via the skills CLI</h3>
+          <pre><b>npx</b> skills add giacomoravara/aegis
+
+<span class="dim"># pick agents:</span>
+<b>npx</b> skills add giacomoravara/aegis \
+  -a claude-code -a cursor -a codex</pre>
+        </div>
+        <div class="col rv">
+          <div class="kep">manual</div>
+          <h3>Drop the file in the skills dir</h3>
+          <pre>~/.claude/skills/aegis/SKILL.md   <span class="dim"># Claude Code</span>
+~/.cursor/skills/aegis/SKILL.md   <span class="dim"># Cursor</span>
+~/.codex/skills/aegis/SKILL.md    <span class="dim"># Codex</span>
+~/.gemini/skills/aegis/SKILL.md   <span class="dim"># Gemini CLI</span></pre>
+        </div>
+      </div>
+      <div class="tags rv" style="margin-top:22px;justify-content:center">
+        <span class="tag on">Claude Code</span>
+        <span class="tag">Cursor</span>
+        <span class="tag">Codex</span>
+        <span class="tag">Gemini CLI</span>
+        <span class="tag">GitHub Copilot</span>
+        <span class="tag">Windsurf</span>
+        <span class="tag">Antigravity</span>
+        <span class="tag">Cline</span>
+        <span class="tag">+ 60 more</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="safety" style="padding-top:64px">
+    <div class="wrap">
+      <div class="safety rv">
+        <div aria-hidden="true">
+          <svg width="26" height="28" viewBox="0 0 22 24" fill="none">
+            <path d="M11 1.5 20 4.6v6.2c0 5.4-3.7 9.7-9 11.7-5.3-2-9-6.3-9-11.7V4.6L11 1.5Z"
+                  stroke="#4ee39a" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h3>Authorized testing only</h3>
+          <p>aegis is offensive-capable. It enforces an authorization gate before active testing, checks
+            every action against the agreed scope, runs exploit PoCs only in a sandbox, blocks destructive
+            and denial-of-service payloads, and redacts secrets in reports. You are responsible for staying
+            within scope and the law.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="mono">aegis</span>
+    <span>
+      <a href="https://github.com/giacomoravara/aegis">GitHub</a>
+      &nbsp;&nbsp;
+      <a href="https://github.com/giacomoravara/aegis/blob/main/LICENSE">Apache-2.0</a>
+    </span>
+  </div>
+</footer>
+
+<script>
+  // copy install command
+  (function(){
+    var btn=document.getElementById('copy');
+    if(!btn)return;
+    btn.addEventListener('click',function(){
+      var txt='npx skills add giacomoravara/aegis';
+      navigator.clipboard&&navigator.clipboard.writeText(txt).then(function(){
+        var o=btn.textContent;btn.textContent='Copied';
+        setTimeout(function(){btn.textContent=o;},1400);
+      });
+    });
+  })();
+  // scroll reveal via IntersectionObserver (no scroll listeners)
+  (function(){
+    var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var els=[].slice.call(document.querySelectorAll('.rv'));
+    if(reduce||!('IntersectionObserver'in window)){els.forEach(function(e){e.classList.add('in');});return;}
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}});
+    },{threshold:0.14,rootMargin:'0px 0px -8% 0px'});
+    els.forEach(function(e){io.observe(e);});
+  })();
+  // headline code-scramble: random code chars resolve into the final words
+  (function(){
+    var el=document.getElementById('scram');
+    if(!el)return;
+    var final=el.getAttribute('data-final');
+    var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduce){el.textContent=final;return;}
+    var chars='<>/\\{}[]()=+*^?#$;:01abcdef';
+    var queue=[],frame=0,raf;
+    function rand(n){return Math.floor(Math.random()*n);}
+    function start(){
+      el.classList.add('on');
+      for(var i=0;i<final.length;i++){
+        var s=rand(38), e=s+rand(38)+12;
+        queue.push({to:final[i],start:s,end:e,ch:''});
+      }
+      tick();
+    }
+    function tick(){
+      var out='',done=0;
+      for(var i=0;i<queue.length;i++){
+        var q=queue[i];
+        if(frame>=q.end){done++;out+=q.to;}
+        else if(frame>=q.start){
+          if(!q.ch||Math.random()<0.3){q.ch=chars[rand(chars.length)];}
+          out+='<span class="dud">'+q.ch+'</span>';
+        } else {out+='<span class="dud">'+(chars[rand(chars.length)])+'</span>';}
+      }
+      el.innerHTML=out;
+      if(done===queue.length){el.classList.remove('on');el.textContent=final;return;}
+      frame++;raf=requestAnimationFrame(tick);
+    }
+    setTimeout(start,420);
+  })();
+</script>
+</body>
+</html>

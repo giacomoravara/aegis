@@ -1,0 +1,20 @@
+# aegis run outputs (reports, PoCs, evidence) — never commit findings/secrets
+aegis_runs/
+
+# brainstorming/spec scaffolding kept local, not shipped
+docs/superpowers/
+
+# secrets / auth material
+.env
+*.pem
+*.key
+auth.json
+
+# logs
+*.log
+
+# os / editor
+.DS_Store
+Thumbs.db
+node_modules/
+__pycache__/

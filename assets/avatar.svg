@@ -1,0 +1,37 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="18%" r="90%">
+      <stop offset="0" stop-color="#10171b"/>
+      <stop offset="0.6" stop-color="#0a0e12"/>
+      <stop offset="1" stop-color="#070a0d"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="20%" r="48%">
+      <stop offset="0" stop-color="#4ee39a" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#4ee39a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="stroke" x1="220" y1="120" x2="820" y2="940" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9cffce"/>
+      <stop offset="1" stop-color="#3ddc8e"/>
+    </linearGradient>
+    <linearGradient id="inner" x1="512" y1="160" x2="512" y2="980" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4ee39a" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#4ee39a" stop-opacity="0.02"/>
+    </linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="26" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+
+  <g filter="url(#soft)" transform="translate(512 524) scale(2.05) translate(-110 -124)">
+    <path d="M110 14 192 44 V108 C192 164 158 206 110 230 C62 206 28 164 28 108 V44 L110 14Z"
+          fill="url(#inner)" stroke="url(#stroke)" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M110 30 178 54 V108 C178 154 150 190 110 210 C70 190 42 154 42 108 V54 L110 30Z"
+          fill="none" stroke="#4ee39a" stroke-opacity="0.22" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M78 116 100 139 145 90" fill="none" stroke="url(#stroke)" stroke-width="13"
+          stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

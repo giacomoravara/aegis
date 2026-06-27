@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  html,body{margin:0;padding:0}
+  .canvas{
+    width:1024px;height:1024px;position:relative;overflow:hidden;
+    background:
+      radial-gradient(120% 90% at 50% 18%, rgba(78,227,154,.16), transparent 52%),
+      radial-gradient(140% 140% at 50% 120%, #05070a, #0c1014 60%, #0e1318 100%);
+  }
+  .canvas::before{
+    content:"";position:absolute;inset:0;
+    background-image:radial-gradient(rgba(120,200,160,.10) 1.4px, transparent 1.6px);
+    background-size:46px 46px;background-position:center;
+    mask:radial-gradient(70% 70% at 50% 45%, #000 40%, transparent 78%);
+    -webkit-mask:radial-gradient(70% 70% at 50% 45%, #000 40%, transparent 78%);
+    opacity:.5;
+  }
+  .stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  svg{display:block;filter:drop-shadow(0 0 46px rgba(78,227,154,.42))}
+</style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="stage">
+      <svg width="620" height="700" viewBox="0 0 220 248" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="g" x1="40" y1="8" x2="180" y2="240" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#9cffce"/>
+            <stop offset="1" stop-color="#3ddc8e"/>
+          </linearGradient>
+          <linearGradient id="fill" x1="110" y1="14" x2="110" y2="236" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#4ee39a" stop-opacity="0.14"/>
+            <stop offset="1" stop-color="#4ee39a" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        <path d="M110 10 196 40 V108 C196 166 160 210 110 234 C60 210 24 166 24 108 V40 L110 10Z"
+              fill="url(#fill)" stroke="url(#g)" stroke-width="9" stroke-linejoin="round"/>
+        <path d="M110 28 180 52 V108 C180 156 151 193 110 214 C69 193 40 156 40 108 V52 L110 28Z"
+              fill="none" stroke="#4ee39a" stroke-opacity="0.22" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M77 116 100 140 147 88" fill="none" stroke="url(#g)" stroke-width="13"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

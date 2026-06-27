@@ -1,0 +1,10 @@
+{
+  "name": "aegis",
+  "version": "0.1.0",
+  "description": "Autonomous security testing as a portable agent skill for Claude Code and Codex: recon, plan, test, validate PoCs in a Docker sandbox, report.",
+  "author": { "name": "Giacomo Ravara", "url": "https://github.com/giacomoravara" },
+  "homepage": "https://giacomoravara.github.io/aegis/",
+  "repository": "https://github.com/giacomoravara/aegis",
+  "license": "Apache-2.0",
+  "keywords": ["security", "pentest", "appsec", "agent-skill", "claude-code", "codex", "cursor", "gemini-cli", "windsurf", "copilot"]
+}

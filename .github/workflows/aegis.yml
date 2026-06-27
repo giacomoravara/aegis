@@ -1,0 +1,51 @@
+# Example CI workflow: run aegis as a diff-scoped quick security scan on pull requests.
+#
+# aegis is an agent skill, so CI needs a host agent in the runner. This example uses Claude Code
+# headless (`claude -p`). The agent in CI needs credentials (e.g. ANTHROPIC_API_KEY as a repo secret)
+# — that is a CI concession; interactive local use needs no API key.
+#
+# The scan is intentionally conservative in CI: quick mode, diff-scoped, STATIC + PASSIVE only.
+# Active/dynamic exploitation is NOT run unprompted in CI. aegis exits non-zero when confirmed
+# findings exist, which fails the check.
+
+name: aegis security scan
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  aegis:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history for diff)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Install aegis skill
+        run: |
+          mkdir -p ~/.claude/skills/aegis
+          cp skills/aegis/SKILL.md ~/.claude/skills/aegis/SKILL.md
+
+      - name: Run aegis (quick, diff-scoped, static+passive)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          claude -p "Use the aegis skill. This is an authorized CI scan of this repository (we own it).
+          Scope: this codebase only. Mode: quick + diff against origin/${{ github.base_ref }}.
+          Static analysis and passive checks only — do NOT run active/dynamic exploitation in CI.
+          Write findings.json to aegis_runs/. Exit non-zero if any confirmed High/Critical finding exists."
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegis-report
+          path: aegis_runs/
